@@ -133,16 +133,120 @@ export GITEA_API_TOKEN="your-token-here"
 
 모든 명령 실행 기록은 JSONL 형식의 감사 로그에 기록됩니다.
 
+## Scheduler (Cron Jobs)
+
+YAML 설정으로 주기적 작업을 자동화합니다.
+
+```yaml
+scheduler:
+  jobs:
+    - name: "rez-nightly-build"
+      cron: "0 2 * * *"
+      task: "Check for new rez package versions and build them"
+      notifications: ["slack", "log"]
+
+    - name: "disk-space-check"
+      cron: "*/30 * * * *"
+      task: "Check disk usage on /studio and /render"
+      notifications: ["log"]
+
+    - name: "license-server-health"
+      cron: "*/15 * * * *"
+      task: "Check license server status for Nuke, Houdini, Maya"
+      enabled: false
+```
+
+```bash
+# 데몬 시작 (scheduler + webhook server + watchers)
+vfx-agent daemon start
+
+# 상태 확인
+vfx-agent daemon status
+
+# 데몬 중지
+vfx-agent daemon stop
+
+# 작업 목록 및 히스토리
+vfx-agent jobs list
+vfx-agent jobs history --last 20
+```
+
+## Event Hooks
+
+이벤트 기반으로 에이전트 작업을 트리거합니다.
+
+### Gitea Webhooks
+
+```yaml
+hooks:
+  webhook_server:
+    host: "0.0.0.0"
+    port: 9800
+
+  webhooks:
+    - name: "auto-build-on-push"
+      repo: "studio/*"
+      events: ["push"]
+      task: "Build rez package for {repo} branch {branch}"
+      notifications: ["slack", "log"]
+
+    - name: "auto-review-pr"
+      repo: "studio/*"
+      events: ["pull_request"]
+      task: "Review PR '{title}' on {repo}"
+      notifications: ["slack"]
+```
+
+### Filesystem Watcher
+
+```yaml
+  fs_watches:
+    - name: "asset-publish-watcher"
+      path: "/studio/published/assets"
+      patterns: ["*.usd", "*.abc"]
+      events: ["created"]
+      debounce_seconds: 10
+      task: "Validate new asset: {file_path}"
+```
+
+### ShotGrid Events
+
+```yaml
+  shotgrid_hooks:
+    - name: "shot-final-trigger"
+      entity_type: "Shot"
+      field: "sg_status_list"
+      values: ["fin"]
+      poll_interval_seconds: 120
+      task: "Shot {entity_name} marked final. Archive and generate delivery."
+```
+
+## Notifications
+
+```yaml
+notifications:
+  enabled_backends: ["slack", "log"]
+  slack:
+    webhook_url: "${SLACK_WEBHOOK_URL}"
+    default_channel: "#vfx-pipeline"
+    username: "VFX Agent"
+  log_path: "/var/log/vfx_agent/notifications.jsonl"
+```
+
 ## Project Structure
 
 ```
 src/vfx_agent/
-├── cli/           # Typer CLI (chat REPL, single command, config viewer)
-├── core/          # Agent loop, context, planner, tool registry
-├── llm/           # LLM providers (OpenAI-compat, Claude Code), router
-├── tools/         # Plugin tools (rez, gitea, codegen, test, shell)
-├── safety/        # Command guard, rule engine, audit logger
-└── config/        # Pydantic config models, YAML loader
+├── cli/              # Typer CLI (chat, ask, daemon, jobs, hooks)
+├── core/             # Agent loop, context, planner, tool registry, factory
+├── llm/              # LLM providers (OpenAI-compat, Claude Code), router
+├── tools/            # Plugin tools (rez, gitea, codegen, test, shell)
+├── safety/           # Command guard, rule engine, audit logger
+├── config/           # Pydantic config models, YAML loader
+├── scheduler/        # APScheduler cron engine, job executor, history
+├── hooks/            # Gitea webhook server, filesystem watcher, ShotGrid poller
+├── notifications/    # Slack + JSONL log notification backends
+└── daemon/           # Daemon lifecycle manager, PID file
 ```
 
 ## Testing

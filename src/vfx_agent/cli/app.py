@@ -10,12 +10,16 @@ import typer
 from rich.console import Console
 
 from vfx_agent.config.loader import load_config
+from vfx_agent.cli.daemon_cmd import daemon_app, jobs_app, hooks_app
 
 app = typer.Typer(
     name="vfx-agent",
     help="LLM-powered AI agent for VFX pipeline maintenance and tool development",
     no_args_is_help=True,
 )
+app.add_typer(daemon_app)
+app.add_typer(jobs_app)
+app.add_typer(hooks_app)
 console = Console()
 
 
@@ -43,10 +47,10 @@ def ask(
     """Ask the agent a single question."""
     cfg = load_config(config_path=config)
 
-    from vfx_agent.cli.chat import _build_agent
+    from vfx_agent.core.factory import build_agent
     from vfx_agent.cli.output import print_agent, print_error
 
-    agent = _build_agent(cfg)
+    agent = build_agent(cfg)
 
     try:
         response = asyncio.run(agent.run(question))
