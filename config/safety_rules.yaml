@@ -1,0 +1,47 @@
+# Safety rules for command execution
+# Evaluation order: deny -> allow -> confirm -> default_policy
+
+deny:
+  - pattern: 'rm\s+(-[a-zA-Z]*f[a-zA-Z]*\s+|.*--no-preserve-root)'
+    reason: "Forced recursive deletion blocked"
+  - pattern: 'rm\s+-[a-zA-Z]*r[a-zA-Z]*\s+/'
+    reason: "Recursive deletion of absolute path blocked"
+  - pattern: '(mkfs|fdisk|dd\s+if=)'
+    reason: "Disk-level operations blocked"
+  - pattern: 'chmod\s+-R\s+777'
+    reason: "Insecure recursive permission change blocked"
+  - pattern: '(systemctl|service)\s+(stop|disable|mask)'
+    reason: "System service modification blocked"
+  - pattern: '>(>?)\s*/etc/'
+    reason: "Writing to /etc blocked"
+  - pattern: 'curl.*\|\s*(bash|sh|zsh)'
+    reason: "Piping remote script to shell blocked"
+  - pattern: ':\(\)\{.*\|.*\};:'
+    reason: "Fork bomb blocked"
+  - pattern: 'python.*-c.*import\s+os.*system'
+    reason: "Inline Python shell execution blocked"
+
+confirm:
+  - pattern: 'rm\s+'
+    reason: "File deletion requires confirmation"
+  - pattern: 'rez\s+release'
+    reason: "Package release requires confirmation"
+  - pattern: 'git\s+push.*--force'
+    reason: "Force push requires confirmation"
+  - pattern: 'pip\s+install'
+    reason: "Package installation requires confirmation"
+  - pattern: 'mv\s+'
+    reason: "File move requires confirmation"
+  - pattern: 'cp\s+-[a-zA-Z]*r'
+    reason: "Recursive copy requires confirmation"
+
+allow:
+  - pattern: 'rez\s+(build|env|search|view|depends|context|interpret)'
+  - pattern: 'git\s+(status|log|diff|branch|show|remote|tag)'
+  - pattern: 'ls|cat|head|tail|find|grep|wc|file|stat|which|whoami|hostname'
+  - pattern: 'python[23]?\s+-m\s+pytest'
+  - pattern: 'cmake\s+'
+  - pattern: 'echo\s+'
+  - pattern: 'pwd|date|uptime|df|du'
+  - pattern: 'tree\s+'
+  - pattern: 'mkdir\s+'

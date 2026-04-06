@@ -1,0 +1,38 @@
+llm:
+  self_hosted:
+    base_url: "http://localhost:8000/v1"
+    model: "codellama-70b"
+    api_key: ""
+    max_tokens: 4096
+    temperature: 0.1
+  claude_code:
+    binary_path: "claude"
+    max_turns: 10
+    timeout_seconds: 300
+
+routing:
+  claude_code_tasks:
+    - "complex_code_generation"
+    - "code_refactoring"
+    - "test_generation"
+    - "code_review"
+  default_provider: "self_hosted"
+
+rez:
+  packages_path: "~/packages"
+  release_path: "/studio/rez/packages"
+  config_file: "~/.rezconfig.py"
+
+gitea:
+  base_url: "https://gitea.studio.local"
+  api_token_env: "GITEA_API_TOKEN"
+  default_org: "studio"
+
+safety:
+  rules_file: "safety_rules.yaml"
+  default_policy: "confirm"
+  audit_log_path: "/var/log/vfx_agent/audit.jsonl"
+
+cli:
+  history_file: "~/.vfx_agent_history"
+  max_history: 1000
